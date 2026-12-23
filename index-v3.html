@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Für dich</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1.5rem;
+      box-sizing: border-box;
+      background: #faf7f2;
+      color: #222;
+      text-align: center;
+    }
+    .box {
+      display: grid;
+      gap: 1.2rem;
+      justify-items: center;
+      width: 100%;
+      max-width: 420px;
+    }
+    button {
+      font-size: 1.8rem;
+      padding: 1.4rem 2.4rem;
+      border-radius: 999px;
+      border: none;
+      background: #2e6f40;
+      color: #fff;
+      cursor: pointer;
+    }
+    audio {
+      width: 100%;
+    }
+    .progress-wrap {
+      width: 100%;
+      display: grid;
+      gap: 0.4rem;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #2e6f40;
+    }
+    .times {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      color: #555;
+    }
+    #status {
+      font-size: 1rem;
+      color: #555;
+      min-height: 1.4em;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <button id="btn" type="button">Abspielen</button>
+    <div class="progress-wrap">
+      <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Abspielposition">
+      <div class="times">
+        <span id="cur">0:00</span>
+        <span id="dur">0:00</span>
+      </div>
+    </div>
+    <audio id="a" src="oh-tannenbaum_4Kz3oguZ.mp3" controls preload="metadata" playsinline></audio>
+    <div id="status"></div>
+  </div>
+  <script>
+    const a = document.getElementById('a');
+    const btn = document.getElementById('btn');
+    const seek = document.getElementById('seek');
+    const cur = document.getElementById('cur');
+    const dur = document.getElementById('dur');
+    const status = document.getElementById('status');
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return m + ':' + String(s).padStart(2, '0');
+    }
+
+    btn.addEventListener('click', async () => {
+      if (a.paused) {
+        status.textContent = 'Lädt...';
+        try {
+          await a.play();
+          btn.textContent = 'Pause';
+          status.textContent = 'Spielt ab';
+        } catch (err) {
+          btn.textContent = 'Abspielen';
+          status.textContent = 'Fehler beim Abspielen (' + err.name + '). Bitte unten auf Play tippen.';
+        }
+      } else {
+        a.pause();
+        btn.textContent = 'Abspielen';
+        status.textContent = 'Pausiert';
+      }
+    });
+
+    a.addEventListener('loadedmetadata', () => {
+      seek.max = a.duration || 0;
+      dur.textContent = formatTime(a.duration);
+    });
+
+    a.addEventListener('timeupdate', () => {
+      if (a.duration) {
+        seek.max = a.duration;
+        seek.value = a.currentTime;
+        dur.textContent = formatTime(a.duration);
+      }
+      cur.textContent = formatTime(a.currentTime);
+    });
+
+    seek.addEventListener('input', () => {
+      a.currentTime = Number(seek.value);
+      cur.textContent = formatTime(a.currentTime);
+    });
+
+    a.addEventListener('play', () => {
+      btn.textContent = 'Pause';
+      status.textContent = 'Spielt ab';
+    });
+
+    a.addEventListener('pause', () => {
+      if (!a.ended) {
+        btn.textContent = 'Abspielen';
+        status.textContent = 'Pausiert';
+      }
+    });
+
+    a.addEventListener('ended', () => {
+      btn.textContent = 'Abspielen';
+      status.textContent = 'Fertig abgespielt';
+    });
+
+    a.addEventListener('error', () => {
+      btn.textContent = 'Abspielen';
+      status.textContent = 'Audio-Datei oh-tannenbaum_4Kz3oguZ.mp3 nicht gefunden oder Format nicht lesbar.';
+    });
+  </script>
+</body>
+</html>
